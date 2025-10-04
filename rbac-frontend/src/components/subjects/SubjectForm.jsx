@@ -10,6 +10,8 @@ export default function SubjectForm({ subject = null, onSuccess }) {
     department: "",
     teacherIds: [],
   });
+  // Track validation errors for realtime feedback
+  const [errors, setErrors] = useState({});
 
   const [teachers, setTeachers] = useState([]);
 
@@ -47,8 +49,19 @@ export default function SubjectForm({ subject = null, onSuccess }) {
     setFormData({ ...formData, teacherIds: options });
   };
 
+  const validate = () => {
+    const next = {};
+    if (!formData.name.trim()) next.name = "Subject name required";
+    if (!formData.code.trim()) next.code = "Code required";
+    if (formData.code && !/^[-A-Za-z0-9_]{2,15}$/.test(formData.code)) next.code = "2-15 chars letters/numbers/_/-";
+    if (formData.department && formData.department.length > 40) next.department = "Department max 40 chars";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validate()) return; // Block submit if invalid
     try {
       if (subject?._id) {
         await apiClient.put(`/subjects/${subject._id}`, formData);
@@ -62,6 +75,7 @@ export default function SubjectForm({ subject = null, onSuccess }) {
         department: "",
         teacherIds: [],
       });
+      setErrors({});
       onSuccess();
     } catch (err) {
       console.error(err);
@@ -92,14 +106,8 @@ export default function SubjectForm({ subject = null, onSuccess }) {
         {subject ? "Edit Subject" : "Add Subject"}
       </h2>
 
-      <input
-        style={inputStyle}
-        name="name"
-        placeholder="Subject Name"
-        value={formData.name}
-        onChange={handleChange}
-        required
-      />
+      <input style={inputStyle} name="name" placeholder="Subject Name" value={formData.name} onChange={handleChange} required />
+      {errors.name && <div style={{color:'red', fontSize:'12px'}}>{errors.name}</div>}
       <input
         style={inputStyle}
         name="code"
@@ -108,6 +116,7 @@ export default function SubjectForm({ subject = null, onSuccess }) {
         onChange={handleChange}
         required
       />
+      {errors.code && <div style={{color:'red', fontSize:'12px'}}>{errors.code}</div>}
       <input
         style={inputStyle}
         name="department"
@@ -115,6 +124,7 @@ export default function SubjectForm({ subject = null, onSuccess }) {
         value={formData.department}
         onChange={handleChange}
       />
+      {errors.department && <div style={{color:'red', fontSize:'12px'}}>{errors.department}</div>}
       <textarea
         style={textareaStyle}
         name="description"

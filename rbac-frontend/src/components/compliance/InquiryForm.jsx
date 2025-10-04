@@ -6,32 +6,38 @@ const InquiryForm = () => {
   const dispatch = useDispatch();
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  // Frontend validation errors (not from backend)
+  const [validationErrors, setValidationErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const validate = () => {
+    const next = {};
+    if (!subject.trim()) next.subject = "Subject required";
+    if (subject.length > 120) next.subject = "Subject max 120 chars";
+    if (!message.trim()) next.message = "Message required";
+    if (message.length < 10) next.message = "Message too short (min 10 chars)";
+    if (message.length > 1000) next.message = "Message too long (max 1000 chars)";
+    setValidationErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validate()) return; // stop early if frontend validation fails
     setLoading(true);
     setError("");
     setSuccess("");
 
     try {
       await dispatch(addInquiry({ subject, message })).unwrap();
-      
       console.log("Inquiry created successfully");
-      
-      // Clear form
       setSubject("");
       setMessage("");
-      
-      // Show success message
+      setValidationErrors({});
       setSuccess("Inquiry submitted successfully!");
-
-      // Refresh the inquiries list
       await dispatch(fetchInquiries());
-      
-      // Clear success message after 3 seconds
       setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
       console.error("Failed to submit inquiry:", err);
@@ -58,25 +64,14 @@ const InquiryForm = () => {
       <form onSubmit={handleSubmit} style={styles.form}>
         <div style={styles.field}>
           <label style={styles.label}>Subject:</label>
-          <input
-            type="text"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            required
-            style={styles.input}
-            placeholder="Enter subject"
-          />
+          <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} required style={styles.input} placeholder="Enter subject" />
+          {validationErrors.subject && <div style={{color:'red', fontSize:'12px'}}>{validationErrors.subject}</div>}
         </div>
 
         <div style={styles.field}>
           <label style={styles.label}>Message:</label>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            required
-            style={styles.textarea}
-            placeholder="Enter your inquiry message"
-          />
+          <textarea value={message} onChange={(e) => setMessage(e.target.value)} required style={styles.textarea} placeholder="Enter your inquiry message" />
+          {validationErrors.message && <div style={{color:'red', fontSize:'12px'}}>{validationErrors.message}</div>}
         </div>
 
         <button

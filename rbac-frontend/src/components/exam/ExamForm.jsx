@@ -11,14 +11,28 @@ export default function ExamFormSimple({ exam = null, onSuccess }) {
   };
 
   const [formData, setFormData] = useState(exam || initialState);
+  // Frontend validation errors
+  const [errors, setErrors] = useState({});
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const validate = () => {
+    const next = {};
+    if (!formData.name.trim()) next.name = "Name required";
+    if (!formData.subject.trim()) next.subject = "Subject required";
+    if (!formData.grade.trim()) next.grade = "Grade required";
+    if (!formData.examDate) next.examDate = "Date required";
+    else if (new Date(formData.examDate) < new Date(Date.now() - 86400000)) next.examDate = "Exam date cannot be past"; // allow today & future
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validate()) return;
     try {
       if (exam?._id) {
         await apiClient.put(`/exams/${exam._id}`, formData);
@@ -26,6 +40,7 @@ export default function ExamFormSimple({ exam = null, onSuccess }) {
         await apiClient.post("/exams", formData);
       }
       setFormData(initialState);
+      setErrors({});
       onSuccess();
     } catch (err) {
       console.error("Error saving exam:", err);
@@ -59,41 +74,17 @@ export default function ExamFormSimple({ exam = null, onSuccess }) {
         {exam ? "Edit Exam" : "Add Exam"}
       </h3>
 
-      <input
-        style={inputStyle}
-        name="name"
-        placeholder="Exam Name"
-        value={formData.name}
-        onChange={handleChange}
-        required
-      />
+      <input style={inputStyle} name="name" placeholder="Exam Name" value={formData.name} onChange={handleChange} required />
+      {errors.name && <div style={{color:'red', fontSize:'12px'}}>{errors.name}</div>}
 
-      <input
-        style={inputStyle}
-        name="subject"
-        placeholder="Subject"
-        value={formData.subject}
-        onChange={handleChange}
-        required
-      />
+      <input style={inputStyle} name="subject" placeholder="Subject" value={formData.subject} onChange={handleChange} required />
+      {errors.subject && <div style={{color:'red', fontSize:'12px'}}>{errors.subject}</div>}
 
-      <input
-        style={inputStyle}
-        name="grade"
-        placeholder="Grade/Class"
-        value={formData.grade}
-        onChange={handleChange}
-        required
-      />
+      <input style={inputStyle} name="grade" placeholder="Grade/Class" value={formData.grade} onChange={handleChange} required />
+      {errors.grade && <div style={{color:'red', fontSize:'12px'}}>{errors.grade}</div>}
 
-      <input
-        style={inputStyle}
-        type="date"
-        name="examDate"
-        value={formData.examDate}
-        onChange={handleChange}
-        required
-      />
+      <input style={inputStyle} type="date" name="examDate" value={formData.examDate} onChange={handleChange} required />
+      {errors.examDate && <div style={{color:'red', fontSize:'12px'}}>{errors.examDate}</div>}
 
       <div style={{ textAlign: "center", marginTop: "15px" }}>
         <button type="submit" style={buttonStyle}>
